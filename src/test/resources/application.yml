@@ -1,0 +1,7 @@
+app:
+  jwt:
+    # Base64-encoded 32-byte key for tests only
+    secret: dGhpc2lzYXRlc3RzZWNyZXRrZXlmb3JldmVudHBsYXRmb3JtMTIzNDU2Nzg=
+    expiration-ms: 3600000
+  cors:
+    allowed-origins: http://localhost:5173
