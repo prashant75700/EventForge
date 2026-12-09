@@ -1,5 +1,6 @@
 package com.eventplatform.controller;
 
+import com.eventplatform.dto.BookingResponse;
 import com.eventplatform.dto.CreateEventRequest;
 import com.eventplatform.dto.EventResponse;
 import com.eventplatform.dto.UpdateEventRequest;
@@ -7,6 +8,7 @@ import com.eventplatform.entity.Organization;
 import com.eventplatform.exception.ResourceNotFoundException;
 import com.eventplatform.repository.OrganizationRepository;
 import com.eventplatform.security.OrganizationUserDetails;
+import com.eventplatform.service.BookingService;
 import com.eventplatform.service.EventService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -32,10 +34,16 @@ import java.util.List;
 public class EventController {
 
     private final EventService eventService;
+    private final BookingService bookingService;
     private final OrganizationRepository organizationRepository;
 
-    public EventController(EventService eventService, OrganizationRepository organizationRepository) {
+    public EventController(
+            EventService eventService,
+            BookingService bookingService,
+            OrganizationRepository organizationRepository
+    ) {
         this.eventService = eventService;
+        this.bookingService = bookingService;
         this.organizationRepository = organizationRepository;
     }
 
@@ -80,6 +88,15 @@ public class EventController {
         Long organizationId = resolveOrganizationId(authentication);
         eventService.deleteEvent(organizationId, id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{eventId}/bookings")
+    public ResponseEntity<List<BookingResponse>> getEventBookings(
+            @PathVariable Long eventId,
+            Authentication authentication
+    ) {
+        Long organizationId = resolveOrganizationId(authentication);
+        return ResponseEntity.ok(bookingService.getBookingsForEvent(organizationId, eventId));
     }
 
     private Long resolveOrganizationId(Authentication authentication) {
