@@ -38,6 +38,9 @@ public class CreateEventRequest {
 
     private EventStatus status;
 
+    @Size(max = 40, message = "Category must not exceed 40 characters")
+    private String category;
+
     public CreateEventRequest() {
     }
 
@@ -95,5 +98,13 @@ public class CreateEventRequest {
 
     public void setStatus(EventStatus status) {
         this.status = status;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public void setCategory(String category) {
+        this.category = category;
     }
 }

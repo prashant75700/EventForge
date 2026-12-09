@@ -65,6 +65,10 @@ public class Event {
     @Column(nullable = false, length = 20)
     private EventStatus status = EventStatus.DRAFT;
 
+    @Size(max = 40)
+    @Column(length = 40)
+    private String category = "EVENT";
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -82,6 +86,9 @@ public class Event {
         }
         if (this.status == null) {
             this.status = EventStatus.DRAFT;
+        }
+        if (this.category == null || this.category.isBlank()) {
+            this.category = "EVENT";
         }
     }
 
@@ -155,6 +162,14 @@ public class Event {
 
     public void setStatus(EventStatus status) {
         this.status = status;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public void setCategory(String category) {
+        this.category = category;
     }
 
     public Instant getCreatedAt() {

@@ -13,13 +13,20 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 /**
  * Business logic for creating, querying, updating, and deleting events.
  */
 @Service
 public class EventService {
+
+    private static final Set<String> ALLOWED_CATEGORIES = Set.of(
+            "TECH", "CONCERT", "WORKSHOP", "CULTURAL", "BUSINESS", "EVENT"
+    );
 
     private final EventRepository eventRepository;
     private final OrganizationRepository organizationRepository;
@@ -56,6 +63,8 @@ public class EventService {
         Organization organization = organizationRepository.findById(organizationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Organization not found with id: " + organizationId));
 
+        validateEventDate(request.getEventDate());
+
         Event event = new Event();
         event.setTitle(request.getTitle().trim());
         event.setDescription(trimToNull(request.getDescription()));
@@ -65,6 +74,7 @@ public class EventService {
         event.setTotalSeats(request.getTotalSeats());
         event.setAvailableSeats(request.getTotalSeats());
         event.setStatus(request.getStatus() != null ? request.getStatus() : EventStatus.DRAFT);
+        event.setCategory(normalizeCategory(request.getCategory()));
         event.setOrganization(organization);
 
         Event saved = eventRepository.save(event);
@@ -94,6 +104,7 @@ public class EventService {
             event.setVenue(trimmedVenue);
         }
         if (request.getEventDate() != null) {
+            validateEventDate(request.getEventDate());
             event.setEventDate(request.getEventDate());
         }
         if (request.getTicketPrice() != null) {
@@ -111,6 +122,9 @@ public class EventService {
         }
         if (request.getStatus() != null) {
             event.setStatus(request.getStatus());
+        }
+        if (request.getCategory() != null) {
+            event.setCategory(normalizeCategory(request.getCategory()));
         }
 
         Event updated = eventRepository.save(event);
@@ -133,6 +147,32 @@ public class EventService {
         if (!event.getOrganization().getId().equals(organizationId)) {
             throw new AccessDeniedException("You do not have permission to modify this event");
         }
+    }
+
+    private void validateEventDate(LocalDateTime eventDate) {
+        if (eventDate == null) {
+            throw new IllegalArgumentException("Event date is required");
+        }
+        if (!eventDate.isAfter(LocalDateTime.now())) {
+            throw new IllegalArgumentException("Event date must be in the future");
+        }
+        int year = eventDate.getYear();
+        if (year < 2025 || year > 2099) {
+            throw new IllegalArgumentException("Event year must be between 2025 and 2099");
+        }
+    }
+
+    private String normalizeCategory(String category) {
+        if (category == null || category.isBlank()) {
+            return "EVENT";
+        }
+        String normalized = category.trim().toUpperCase(Locale.ROOT);
+        if (!ALLOWED_CATEGORIES.contains(normalized)) {
+            throw new IllegalArgumentException(
+                    "Invalid category '" + category + "'. Allowed values: TECH, CONCERT, WORKSHOP, CULTURAL, BUSINESS"
+            );
+        }
+        return normalized;
     }
 
     private static String trimToNull(String value) {

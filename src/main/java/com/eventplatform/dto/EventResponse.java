@@ -21,6 +21,7 @@ public class EventResponse {
     private Integer totalSeats;
     private Integer availableSeats;
     private EventStatus status;
+    private String category;
     private Instant createdAt;
     private Long organizationId;
     private String organizationName;
@@ -38,6 +39,7 @@ public class EventResponse {
             Integer totalSeats,
             Integer availableSeats,
             EventStatus status,
+            String category,
             Instant createdAt,
             Long organizationId,
             String organizationName
@@ -51,12 +53,17 @@ public class EventResponse {
         this.totalSeats = totalSeats;
         this.availableSeats = availableSeats;
         this.status = status;
+        this.category = category;
         this.createdAt = createdAt;
         this.organizationId = organizationId;
         this.organizationName = organizationName;
     }
 
     public static EventResponse from(Event event) {
+        String rawCategory = event.getCategory();
+        String resolvedCategory = (rawCategory == null || rawCategory.isBlank())
+                ? "EVENT"
+                : rawCategory.trim().toUpperCase();
         return new EventResponse(
                 event.getId(),
                 event.getTitle(),
@@ -67,6 +74,7 @@ public class EventResponse {
                 event.getTotalSeats(),
                 event.getAvailableSeats(),
                 event.getStatus(),
+                resolvedCategory,
                 event.getCreatedAt(),
                 event.getOrganization().getId(),
                 event.getOrganization().getName()
@@ -143,6 +151,14 @@ public class EventResponse {
 
     public void setStatus(EventStatus status) {
         this.status = status;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public void setCategory(String category) {
+        this.category = category;
     }
 
     public Instant getCreatedAt() {
