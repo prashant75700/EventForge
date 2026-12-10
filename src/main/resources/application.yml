@@ -25,6 +25,13 @@ spring:
           starttls:
             enable: ${MAIL_SMTP_STARTTLS:true}
 
+  brevo:
+  api:
+    key: ${BREVO_API_KEY:}
+  sender:
+    email: ${BREVO_SENDER_EMAIL:}
+    name: EventForge
+
 server:
   port: ${PORT:8080}
 

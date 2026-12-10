@@ -13,15 +13,18 @@ import com.eventplatform.repository.EventRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.client.RestClientException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -41,14 +44,33 @@ class BookingServiceTest {
     @Mock
     private EventRepository eventRepository;
 
-    @InjectMocks
     private BookingService bookingService;
+    private List<Map<String, Object>> brevoPayloads;
+    private AtomicReference<RuntimeException> brevoError;
 
     private Organization organization;
     private Event publishedEvent;
 
     @BeforeEach
     void setUp() {
+        brevoPayloads = new ArrayList<>();
+        brevoError = new AtomicReference<>();
+        bookingService = new BookingService(
+                bookingRepository,
+                eventRepository,
+                "test-brevo-key",
+                "tickets@eventforge.test",
+                "EventForge") {
+            @Override
+            void postToBrevo(Map<String, Object> payload) {
+                RuntimeException ex = brevoError.get();
+                if (ex != null) {
+                    throw ex;
+                }
+                brevoPayloads.add(payload);
+            }
+        };
+
         organization = new Organization();
         organization.setId(10L);
         organization.setName("TechConf Org");
@@ -94,6 +116,34 @@ class BookingServiceTest {
         assertEquals(17, publishedEvent.getAvailableSeats());
         verify(eventRepository).save(publishedEvent);
         verify(bookingRepository).save(any(Booking.class));
+        assertEquals(1, brevoPayloads.size());
+        String json = brevoPayloads.get(0).toString();
+        assertTrue(json.contains("jane@example.com"));
+        assertTrue(json.contains(response.getBookingCode()));
+    }
+
+    @Test
+    void createBooking_doesNotRollbackWhenEmailFails() {
+        CreateBookingRequest request = new CreateBookingRequest();
+        request.setEventId(1L);
+        request.setAttendeeName("Jane Doe");
+        request.setAttendeeEmail("jane@example.com");
+        request.setSeatCount(1);
+
+        when(eventRepository.findById(1L)).thenReturn(Optional.of(publishedEvent));
+        when(bookingRepository.existsByBookingCode(anyString())).thenReturn(false);
+        when(eventRepository.save(any(Event.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> {
+            Booking b = inv.getArgument(0);
+            b.setId(100L);
+            return b;
+        });
+        brevoError.set(new RestClientException("Brevo API down"));
+
+        BookingResponse response = bookingService.createBooking(request);
+
+        assertEquals(100L, response.getId());
+        assertEquals(BookingStatus.CONFIRMED, response.getStatus());
     }
 
     @Test

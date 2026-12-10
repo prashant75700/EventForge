@@ -14,6 +14,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.Objects;
 
 /**
@@ -58,6 +59,17 @@ public class Organization {
 
     @Column(columnDefinition = "TEXT")
     private String description;
+
+    @Column(name = "email_verified", nullable = false, columnDefinition = "boolean not null default false")
+    private boolean emailVerified = false;
+
+    @JsonIgnore
+    @Column(name = "otp_code", length = 10)
+    private String otpCode;
+
+    @JsonIgnore
+    @Column(name = "otp_expiry")
+    private LocalDateTime otpExpiry;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -142,6 +154,30 @@ public class Organization {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerified;
+    }
+
+    public void setEmailVerified(boolean emailVerified) {
+        this.emailVerified = emailVerified;
+    }
+
+    public String getOtpCode() {
+        return otpCode;
+    }
+
+    public void setOtpCode(String otpCode) {
+        this.otpCode = otpCode;
+    }
+
+    public LocalDateTime getOtpExpiry() {
+        return otpExpiry;
+    }
+
+    public void setOtpExpiry(LocalDateTime otpExpiry) {
+        this.otpExpiry = otpExpiry;
     }
 
     public Instant getCreatedAt() {
