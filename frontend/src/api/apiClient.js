@@ -3,8 +3,12 @@ import axios from 'axios';
 const TOKEN_KEY = 'eventforge_token';
 const ORG_KEY = 'eventforge_org';
 
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'
+).replace(/\/+$/, '');
+
 const apiClient = axios.create({
-  baseURL: 'http://localhost:8080/api',
+  baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
